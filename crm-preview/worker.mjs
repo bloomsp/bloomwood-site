@@ -28,7 +28,7 @@ const respond = (body, status, type = 'text/plain', extra = {}) => new Response(
 function directory(rows, staged = false) {
   return `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Client directory | Bloomwood CRM preview</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f5f7f3;color:#213729;font:1rem/1.55 system-ui,sans-serif}main{max-width:48rem;margin:auto;padding:clamp(1rem,5vw,3rem)}header{border-bottom:2px solid #44654f}small{font-weight:650;color:#46664e}h1{line-height:1.1}ul{list-style:none;padding:0}li{background:white;padding:1rem;margin:.6rem 0;border:1px solid #d6dfd7;border-radius:.5rem}li span{display:block}</style></head>
-<body><main><header><small>Bloomwood · Staff preview</small><h1>Client directory</h1><p>${staged ? 'Read-only snapshot from 16 November 2026. Make any edits in the live CRM.' : 'Sample records only. This directory is read-only.'}</p></header><ul>${rows.map(r => `<li><strong>${escape(r.display_name)}</strong><span>${staged ? escape(r.status ?? '') : escape(r.service) + ' · ' + escape(r.locality)}</span></li>`).join('')}</ul></main></body></html>`;
+<body><main><header><small>Bloomwood · Staff preview</small><nav><a href="/sandbox/clients">Open working CRM</a></nav><h1>Client directory</h1><p>${staged ? 'Read-only snapshot from 16 November 2026. Make any edits in the live CRM.' : 'Sample records only. This directory is read-only.'}</p></header><ul>${rows.map(r => `<li><strong>${escape(r.display_name)}</strong><span>${staged ? escape(r.status ?? '') : escape(r.service) + ' · ' + escape(r.locality)}</span></li>`).join('')}</ul></main></body></html>`;
 }
 
 export function createHandler(keysFor = accessKeys) {
@@ -61,14 +61,15 @@ export function createHandler(keysFor = accessKeys) {
     if (url.pathname === '/sandbox/jobs' || url.pathname.startsWith('/sandbox/jobs/') || url.pathname.startsWith('/sandbox/tasks/')) return workEditor(request, env, actor, respond);
     if (url.pathname === '/sandbox/clients' || url.pathname.startsWith('/sandbox/clients/')) return clientEditor(request, env, actor, respond);
     if (request.method !== 'GET') return respond('Read-only directory', 405, 'text/plain', { Allow:'GET' });
-    if (!['/', '/api/clients', '/directory'].includes(url.pathname)) return respond('Not found', 404);
+    if (url.pathname === '/') return respond('', 302, 'text/plain', {Location:'/sandbox/clients'});
+    if (!['/api/clients', '/directory'].includes(url.pathname)) return respond('Not found', 404);
     try {
       if (url.pathname === '/directory') {
         const { results } = await env.DIRECTORY_STAGE.prepare('SELECT display_name, status FROM clients ORDER BY display_name COLLATE NOCASE, id').all();
         return respond(directory(results, true), 200, 'text/html');
       }
       const { results } = await env.PREVIEW_DB.prepare('SELECT id, display_name, service, locality FROM sample_clients ORDER BY display_name').all();
-      return url.pathname === '/' ? respond(directory(results), 200, 'text/html') : respond(JSON.stringify(results), 200, 'application/json');
+      return respond(JSON.stringify(results), 200, 'application/json');
     } catch { return respond('Directory unavailable', 503); }
   };
 }

@@ -23,7 +23,7 @@ test('desktop and mobile create and edit fictional clients through rendered form
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const localOrigin='http://127.0.0.1:'+server.address().port;
  try{
- await page.goto(localOrigin+'/sandbox/clients');assert.match(await page.title(),/Test clients/);
+ await page.goto(localOrigin+'/');assert.match(await page.title(),/Test clients/);assert.equal(new URL(page.url()).pathname,'/sandbox/clients');
  await page.getByRole('link',{name:'Create test client'}).click();
  await page.getByLabel('Display name').fill('Fictional mobile test');
  await page.getByLabel('First name',{exact:true}).fill('Fictional');

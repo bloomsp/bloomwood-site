@@ -27,7 +27,7 @@ test('preview checks staff identity before reading D1 on every route', async () 
     assert.equal((await req(path,valid,'GET','crm-preview.bloomwood.com.au',{})).status,503);
   }
   assert.equal(reads,0);
-  const page=await req('/',valid);assert.equal(page.status,200);assert.match(await page.text(),/Sample records only/);
+  const page=await req('/',valid);assert.equal(page.status,302);assert.equal(page.headers.get('Location'),'/sandbox/clients');assert.equal(reads,0);
   const staged=await req('/directory',valid);assert.equal(staged.status,200);assert.equal(staged.headers.get('Cache-Control'),'private, no-store');
   const html=await staged.text();assert.match(html,/&lt;Example&gt;/);assert.doesNotMatch(html,/hidden@example|Sample records only/);
   const twoStaff = {...env, STAFF_EMAIL: 'first@example.test, STAFF@example.test'};
