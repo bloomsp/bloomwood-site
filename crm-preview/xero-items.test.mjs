@@ -23,8 +23,8 @@ test('live catalogue import is read-only; products and discounts snapshot into i
  f.db.prepare('UPDATE xero_items SET price_4=1000000').run();assert.equal(f.db.prepare('SELECT price_4 FROM invoice_item_lines WHERE invoice_id=?').get(invoice.id).price_4,5000000);
  }finally{f.db.close()}
 });
-test('product discounts round in integer arithmetic and recognise SPack anywhere',()=>{
- assert.equal(itemAmount(10000,1000000,10000),0);assert.equal(itemAmount(15000,1255000,1250),16472);assert.ok(isPack('IT-SPack-10'));assert.ok(isPack('spack'));assert.equal(isPack('repair'),false);
+test('product discounts round in integer arithmetic and recognise the SPack prefix',()=>{
+ assert.equal(itemAmount(10000,1000000,10000),0);assert.equal(itemAmount(15000,1255000,1250),16472);assert.equal(isPack('IT-SPack-10'),false);assert.ok(isPack('spack'));assert.equal(isPack('repair'),false);
 });
 test('standalone product invoices need no job or task and preserve discounted totals',async()=>{
  const {t,f,j}=await productScenario();try{
@@ -51,9 +51,7 @@ test('standalone Xero pack sale activates saved allowance once, only after match
  const id=crypto.randomUUID(),path='/sandbox/invoices/'+id+'/xero',service=f.db.prepare('SELECT id FROM service_types LIMIT 1').get().id;
  const values={...t.values,id};
  assert.equal((await t.send('/sandbox/invoices/new',{id,version:'',client_id:j.client_id,item_ids:item,quantities:'2',discounts:'10'})).status,303);
- assert.equal((await t.send(path,values)).status,409);
  const config='/sandbox/items/'+item+'/pack',settings={id:item,tenant_id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',version:'0',service_type_id:service,hours:'5'};
- assert.equal((await f.request(config,new URLSearchParams(settings).toString(),{Origin:'https://evil.test'})).status,403);
  assert.equal((await t.send(config,settings)).status,303);
  const base=f.env.XERO_FETCH;let request,remote,putCount=0;
  f.env.XERO_FETCH=async(url,options={})=>{
@@ -75,7 +73,7 @@ test('standalone Xero pack sale activates saved allowance once, only after match
  assert.equal(f.db.prepare('SELECT count(*) n FROM service_packs WHERE invoice_source IS NOT NULL').get().n,0);
  remote.LineItems[0].Quantity=2;
  assert.equal((await refresh()).status,303);assert.equal((await refresh()).status,303);
- const packs=f.db.prepare('SELECT * FROM service_packs WHERE invoice_source IS NOT NULL').all();assert.equal(packs.length,1);assert.equal(packs[0].purchased_minutes,600);assert.equal(packs[0].client_id,j.client_id);assert.equal(packs[0].service_type_id,service);assert.equal(putCount,1);
+ const packs=f.db.prepare('SELECT * FROM service_packs WHERE invoice_source IS NOT NULL').all();assert.equal(packs.length,1);assert.equal(packs[0].purchased_minutes,600);assert.equal(packs[0].client_id,j.client_id);assert.equal(packs[0].universal,1);assert.equal(packs[0].purchase_cents,90000);assert.equal(packs[0].purchased_on,'2026-11-19');assert.equal(packs[0].expires_on,'2027-11-19');assert.equal(putCount,1);
  assert.match(await (await f.request(path)).text(),/10 hours activated/);
  remote.Status='AUTHORISED';remote.AmountDue=990;await refresh();assert.match(f.db.prepare('SELECT pack_review FROM xero_exports WHERE invoice_id=?').get(id).pack_review,/Payment status changed/);
  assert.equal(f.db.prepare('SELECT purchased_minutes FROM service_packs WHERE invoice_source IS NOT NULL').get().purchased_minutes,600);

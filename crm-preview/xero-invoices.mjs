@@ -1,4 +1,4 @@
-import {packSetupProblems,packActivation} from './pack-sales.mjs';
+import {packSetupProblems,packActivation,packSnapshots} from './pack-sales.mjs';
 import {page,esc,uuid,readForm} from './client-editor.mjs';
 import {xeroSession,xeroApi,requireDemo} from './xero-connection.mjs';
 export function draftPayload(invoice,lines,v,products=[],targetTenant='',demoCodes=new Set()){
@@ -30,7 +30,7 @@ export async function xeroInvoice(request,env,actor,respond){
  }
  if(invoice.status!=='draft')return respond('Only a CRM draft can be exported.',409);
  const packProblems=await packSetupProblems(db,id);
- if(packProblems.length)return respond(page('Configure service-pack hours',`<p>Set a service and hours per product in Products, and use quantities that yield whole minutes (at most 1,000,000 minutes per line): ${esc(packProblems.join(', '))}.</p><a href="/sandbox/items">Configure products</a>`),409,'text/html');
+ if(packProblems.length)return respond(page('Check service-pack product code',`<p>Use Xero product codes such as SPack5 or SPack10 and quantities yielding whole minutes (at most 1,000,000 minutes per line): ${esc(packProblems.join(', '))}.</p><a href="/sandbox/items">Review Xero products</a>`),409,'text/html');
  const contacts=(await xeroApi(env,session,'Contacts?page=1&where='+encodeURIComponent('ContactStatus=="ACTIVE"'))).Contacts||[];
  const accounts=(await xeroApi(env,session,'Accounts')).Accounts?.filter(a=>a.Status==='ACTIVE'&&['REVENUE','SALES','OTHERINCOME'].includes(a.Type))||[];
  const taxes=(await xeroApi(env,session,'TaxRates')).TaxRates?.filter(t=>t.Status==='ACTIVE'&&t.CanApplyToRevenue===true)||[];
@@ -43,7 +43,7 @@ export async function xeroInvoice(request,env,actor,respond){
  const products=(await db.prepare('SELECT * FROM all_invoice_products WHERE invoice_id=? ORDER BY item_line_id').bind(id).all()).results;
  const demoItems=products.length?(await xeroApi(env,session,'Items?unitdp=4')).Items||[]:[];
  const payload=draftPayload(invoice,lines,v,products,session.tenant,new Set(demoItems.filter(i=>i.IsSold).map(i=>i.Code))),now=new Date().toISOString();
- const claim=await db.prepare("INSERT INTO xero_exports(invoice_id,tenant_id,request_json,state,created_at,updated_at,changed_by) SELECT id,?,?,'submitting',?,?,? FROM invoices WHERE id=? AND status='draft' AND version=? ON CONFLICT(invoice_id) DO NOTHING RETURNING invoice_id").bind(session.tenant,JSON.stringify(payload),now,now,actor,id,Number(v.version)).all();
+ const claim=await db.prepare("INSERT INTO xero_exports(invoice_id,tenant_id,request_json,pack_snapshot_json,state,created_at,updated_at,changed_by) SELECT id,?,?,?,'submitting',?,?,? FROM invoices WHERE id=? AND status='draft' AND version=? ON CONFLICT(invoice_id) DO NOTHING RETURNING invoice_id").bind(session.tenant,JSON.stringify(payload),JSON.stringify(await packSnapshots(db,id)),now,now,actor,id,Number(v.version)).all();
  if(!claim.results.length)return respond('Invoice changed or an export is already in progress. Reload to check it.',409);
  try{
  const data=await xeroApi(env,session,'Invoices?unitdp=4',{method:'PUT',headers:{'Idempotency-Key':'bloomwood-'+id},body:JSON.stringify(payload)}),remote=data.Invoices?.[0];

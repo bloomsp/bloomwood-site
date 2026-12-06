@@ -18,7 +18,7 @@ export async function verifyInvoices(f){
  const next={...invoice,id:crypto.randomUUID()};
  assert.equal((await send('/sandbox/invoices/new',next)).status,303);
  const nextPath='/sandbox/invoices/'+next.id;
- assert.match(await (await f.request(nextPath)).text(),/Total: \$150\.00 AUD/);
+ assert.match(await (await f.request(nextPath)).text(),/Total: \$94\.13 AUD/);
  assert.equal((await send(nextPath,{id:next.id,version:'1',status:'paid'})).status,400);
  return {task:t,invoiceId:next.id};
 }

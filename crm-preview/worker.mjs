@@ -1,3 +1,5 @@
+import {supportSession} from './support-session.mjs';
+import {packReports} from './pack-reports.mjs';
 import {packProduct} from './pack-sales.mjs';
 import {catalogue,taskItems} from './xero-items.mjs';
 import {xeroConnection} from './xero-connection.mjs';
@@ -52,11 +54,13 @@ export function createHandler(keysFor = accessKeys) {
     } catch { return respond('Invalid staff session', 401); }
     if (/^\/sandbox\/items\/[^/]+\/pack$/.test(url.pathname)) return packProduct(request,env,actor,respond);
     if (url.pathname === '/sandbox/items') return catalogue(request,env,actor,respond);
+    if (/^\/sandbox\/tasks\/[^/]+\/support$/.test(url.pathname)) return supportSession(request,env,actor,respond);
     if (/^\/sandbox\/tasks\/[^/]+\/items$/.test(url.pathname)) return taskItems(request,env,actor,respond);
     if (url.pathname === '/sandbox/xero' || url.pathname.startsWith('/sandbox/xero/')) return xeroConnection(request,env,actor,respond);
     if (/^\/sandbox\/invoices\/[^/]+\/xero$/.test(url.pathname)) return xeroInvoice(request,env,actor,respond);
     if (url.pathname === '/sandbox/deliveries' || url.pathname.startsWith('/sandbox/deliveries/')) return deliveryEditor(request, env, actor, respond);
     if (url.pathname === '/sandbox/invoices' || url.pathname.startsWith('/sandbox/invoices/')) return invoiceEditor(request, env, actor, respond);
+    if (url.pathname === '/sandbox/packs' || url.pathname === '/sandbox/packs/report' || /^\/sandbox\/packs\/[^/]+\/view$/.test(url.pathname)) return packReports(request,env,actor,respond);
     if (/^\/sandbox\/(services|packs|allocations)(\/|$)/.test(url.pathname)) return serviceEditor(request, env, actor, respond);
     if (url.pathname === '/sandbox/jobs' || url.pathname.startsWith('/sandbox/jobs/') || url.pathname.startsWith('/sandbox/tasks/')) return workEditor(request, env, actor, respond);
     if (url.pathname === '/sandbox/clients' || url.pathname.startsWith('/sandbox/clients/')) return clientEditor(request, env, actor, respond);

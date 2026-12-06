@@ -20,9 +20,6 @@ test('desktop/mobile products, SPack classification, discounts and removal',asyn
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.goto(origin+'/sandbox/jobs/'+j.id+'/edit');assert.match(await page.locator('main').innerText(),/Priced subtotal: \$900\.00 AUD/);
  await page.goto(origin+path);await page.getByRole('button',{name:'Remove SPack-5',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[name=version]')?.value==='3');assert.equal(await page.getByRole('button',{name:'Remove SPack-5'}).count(),0);assert.deepEqual(errors,[]);
- await page.goto(origin+'/sandbox/items/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/pack');
- await page.getByLabel('Hours per product').fill('5');await page.getByRole('button',{name:'Save pack settings'}).click();
- await page.getByText('Configured: 300 minutes per product.').waitFor();
  await page.goto(origin+'/sandbox/invoices/new?client_id='+j.client_id);
  await page.getByLabel('Product 1',{exact:true}).selectOption('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
  await page.getByLabel('Quantity 1',{exact:true}).fill('2');await page.getByLabel('Discount 1',{exact:true}).fill('10');
@@ -30,6 +27,12 @@ test('desktop/mobile products, SPack classification, discounts and removal',asyn
  await page.getByRole('button',{name:'Continue to Xero details'}).click();
  await page.getByRole('heading',{name:'Create Xero draft',exact:true}).waitFor();
  assert.match(await page.locator('main').innerText(),/Saved line amounts: \$900\.00 AUD/);
+ await page.goto(origin+'/sandbox/packs');await page.getByRole('heading',{name:'Service packs',exact:true}).waitFor();
+ assert.equal(await page.getByRole('link',{name:'Create service pack',exact:true}).count(),0);
+ await page.getByRole('link',{name:'Usage reports',exact:true}).click();await page.getByRole('heading',{name:'Service-pack usage report',exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.equal(await page.getByRole('link',{name:'Download report',exact:true}).count(),1);
+
 
  }finally{await page.close();await new Promise(r=>server.close(r));f.db.close()}
  }}finally{await browser.close()}
