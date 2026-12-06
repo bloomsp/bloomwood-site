@@ -106,3 +106,7 @@ Migration `0010_pack_sales.sql` adds product-to-service allowance settings and i
 Refresh from Xero activates those saved grants only when Xero reports PAID, AmountDue is zero, and invoice product lines match the original request. This is refresh-driven, not a webhook or background poll. A unique source prevents duplicate allowances on repeated/concurrent refreshes; status and allowance inserts share one transaction. Pack detail links back to its Xero invoice. Partial payment creates no allowance. Changed products or reversed payment produce a review message; existing hours are not silently removed. Exports predating this migration require manual allowance review rather than guessed retrospective activation.
 
 Automated tests use simulated Xero responses, including paid, partial, changed-line and reversed-payment cases. Live invoice writes remain disabled; staff should perform final acceptance in Xero Demo.
+
+### Additive product and time billing (6 December 2026)
+
+Product charges now add to uncovered hourly service charges on the same task. Job summaries include all uncovered billable minutes, including those on tasks with products. Missing service rates remain flagged as unpriced time. New invoices snapshot the time charge separately while retaining the combined task total; Xero receives separate time and product lines. Migration 0011 preserves historical invoice totals, so existing snapshots are not repriced. Supersedes the earlier product-replaces-time behaviour.

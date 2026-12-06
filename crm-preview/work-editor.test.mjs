@@ -46,3 +46,7 @@ test('job billing shares pack capacity across jobs and distinguishes unpriced ti
  assert.deepEqual(jobBilling('job',[],[]),{covered:0,uncovered:0,cents:0,unpriced:0});
  assert.equal(jobBilling('job',[task('1','job',1,12550,null),task('2','job',1,12550,null)],[]).cents,418);
 });
+test('product charges add to uncovered service time',async()=>{
+ const {jobBilling}=await import('./work-editor.mjs');
+ assert.deepEqual(jobBilling('job',[{id:'task',job_id:'job',status:'done',billable_minutes:30,hourly_rate_cents:12000,product_cents:65000,service_pack_id:null}],[]),{covered:0,uncovered:30,cents:71000,unpriced:0});
+});

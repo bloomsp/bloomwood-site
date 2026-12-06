@@ -10,7 +10,7 @@ test('live catalogue import is read-only; products and discounts snapshot into i
  const values={id:task.id,version:'1',action:'add',item_id:item,quantity:'2',discount:'10',line_id:''};
  assert.equal((await t.send(path,values)).status,303);assert.equal((await t.send(path,values)).status,409);
  const line=f.db.prepare('SELECT * FROM task_items WHERE task_id=?').get(task.id);assert.equal(line.amount_cents,90000);assert.equal(line.is_pack,1);
- assert.match(await (await f.request('/sandbox/jobs/'+j.id+'/edit')).text(),/Total to be billed: \$900\.00 AUD/);
+ assert.match(await (await f.request('/sandbox/jobs/'+j.id+'/edit')).text(),/Priced subtotal: \$900\.00 AUD/);
  assert.equal((await t.send(path,{...values,version:'2',discount:'100.01'})).status,400);
  const invoice={id:crypto.randomUUID(),version:'',client_id:j.client_id,task_ids:task.id};
  assert.equal((await t.send('/sandbox/invoices/new',invoice)).status,303);
@@ -79,5 +79,21 @@ test('standalone Xero pack sale activates saved allowance once, only after match
  assert.match(await (await f.request(path)).text(),/10 hours activated/);
  remote.Status='AUTHORISED';remote.AmountDue=990;await refresh();assert.match(f.db.prepare('SELECT pack_review FROM xero_exports WHERE invoice_id=?').get(id).pack_review,/Payment status changed/);
  assert.equal(f.db.prepare('SELECT purchased_minutes FROM service_packs WHERE invoice_source IS NOT NULL').get().purchased_minutes,600);
+ }finally{f.db.close()}
+});
+test('invoice snapshots and Xero export include both products and service time',async()=>{
+ const {t,f,task,j,path}=await productScenario();try{
+ const service=f.db.prepare('SELECT id FROM service_types LIMIT 1').get().id;
+ f.db.prepare('UPDATE service_types SET hourly_rate_cents=12000 WHERE id=?').run(service);
+ f.db.prepare('UPDATE tasks SET service_type_id=?,billable_minutes=30 WHERE id=?').run(service,task.id);
+ f.db.prepare('UPDATE xero_items SET price_4=6500000').run();
+ assert.equal((await t.send(path,{id:task.id,version:'1',action:'add',item_id:item,quantity:'1',discount:'0',line_id:''})).status,303);
+ const invoice={id:crypto.randomUUID(),version:'',client_id:j.client_id,task_ids:task.id};
+ assert.equal((await t.send('/sandbox/invoices/new',invoice)).status,303);
+ const lines=f.db.prepare('SELECT * FROM invoice_lines WHERE invoice_id=?').all(invoice.id),products=f.db.prepare('SELECT * FROM invoice_item_lines WHERE invoice_id=?').all(invoice.id);
+ assert.equal(lines[0].amount_cents,71000);assert.equal(lines[0].time_amount_cents,6000);
+ const payload=draftPayload(invoice,lines,{},products).Invoices[0].LineItems;
+ assert.equal(payload.length,2);assert.equal(payload[0].UnitAmount,60);assert.equal(payload[1].UnitAmount,650);
+ const html=await (await f.request('/sandbox/invoices/'+invoice.id)).text();assert.match(html,/Total: \$710.00 AUD/);assert.match(html,/30 uncovered minutes/);
  }finally{f.db.close()}
 });

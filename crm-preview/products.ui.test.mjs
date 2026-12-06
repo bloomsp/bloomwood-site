@@ -18,7 +18,7 @@ test('desktop/mobile products, SPack classification, discounts and removal',asyn
  await page.getByRole('button',{name:'Remove SPack-5',exact:true}).waitFor();assert.match(await page.locator('main').innerText(),/900\.00/);
  if(process.env.CRM_QA_SCREENSHOT)await page.screenshot({path:process.env.CRM_QA_SCREENSHOT+'-products-'+width+'.png',fullPage:true});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await page.goto(origin+'/sandbox/jobs/'+j.id+'/edit');assert.match(await page.locator('main').innerText(),/Total to be billed: \$900\.00 AUD/);
+ await page.goto(origin+'/sandbox/jobs/'+j.id+'/edit');assert.match(await page.locator('main').innerText(),/Priced subtotal: \$900\.00 AUD/);
  await page.goto(origin+path);await page.getByRole('button',{name:'Remove SPack-5',exact:true}).click();await page.waitForFunction(()=>document.querySelector('[name=version]')?.value==='3');assert.equal(await page.getByRole('button',{name:'Remove SPack-5'}).count(),0);assert.deepEqual(errors,[]);
  await page.goto(origin+'/sandbox/items/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/pack');
  await page.getByLabel('Hours per product').fill('5');await page.getByRole('button',{name:'Save pack settings'}).click();
