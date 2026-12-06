@@ -124,3 +124,7 @@ Product charges now add to uncovered hourly service charges on the same task. Jo
 ### Missing pack date corrections
 
 Packs missing either purchase or expiry now show a correction form on their detail page. Purchase date and reason are required; blank expiry calculates the calendar anniversary. Explicit expiry must not precede purchase. Version checks prevent stale updates. A database trigger records old/new dates, actor, reason and timestamp atomically, including previously null dates. Details show the date history. Once expiry is set, the extension form appears. Purchased hours and Xero records are unchanged; date-aware coverage and reports use the corrected validity window.
+
+### Legacy shared-pack reconciliation
+
+Migration 0014 applies the shared Remote/Onsite rule to existing preview packs as well as new Xero packs, preserving hours and dates and recording the change in the work audit. The reported Fictional remote file check job 1 task had no assigned pack because its available legacy packs were tied to other service types. Its allocation was corrected to the earliest-expiring available 30-minute client pack, with an audited conditional update. Remote verification showed 30 eligible minutes, 30 covered and zero uncovered.

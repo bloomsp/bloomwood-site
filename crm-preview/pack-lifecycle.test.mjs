@@ -55,3 +55,13 @@ test('missing pack dates can be corrected with an atomic audit and then extended
  const html=await (await f.request(path)).text();assert.match(html,/Extend expiry by agreement/);assert.match(html,/Original receipt verified/);
  }finally{f.db.close()}
 });
+test('legacy packs become shared without changing balances or dates',async()=>{
+ const f=await editingFixture();try{
+ const {readFileSync}=await import('node:fs');
+ const id=crypto.randomUUID();
+ f.db.prepare('INSERT INTO service_packs(id,client_id,service_type_id,name,purchased_minutes,changed_by,updated_at,purchased_on,expires_on) VALUES(?,?,?,?,?,?,?,?,?)').run(id,'11111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000001','Legacy 30',30,'test','2026-01-01','2026-01-01','2027-01-01');
+ f.db.exec(readFileSync(new URL('./editing-migrations/0014_shared_legacy_packs.sql',import.meta.url),'utf8'));
+ const p=f.db.prepare('SELECT * FROM service_packs WHERE id=?').get(id);assert.equal(p.universal,1);assert.equal(p.purchased_minutes,30);assert.equal(p.expires_on,'2027-01-01');assert.equal(p.version,2);
+ assert.equal(f.db.prepare("SELECT count(*) n FROM work_audit WHERE record_id=? AND actor='migration:shared-service-packs'").get(id).n,1);
+ }finally{f.db.close()}
+});
