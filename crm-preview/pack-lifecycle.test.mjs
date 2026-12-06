@@ -35,3 +35,23 @@ test('shared pack supports Remote/Onsite rounded tasks, expiry, extensions and v
  const expired=reportSummary({...p,expires_on:'2026-12-01'},rows,'2026-12-01','2026-12-06');assert.equal(expired.expired,true);
  }finally{db.close()}
 });
+test('missing pack dates can be corrected with an atomic audit and then extended',async()=>{
+ const f=await editingFixture();try{
+ const id=crypto.randomUUID(),path='/sandbox/packs/'+id+'/view';
+ f.db.prepare('INSERT INTO service_packs(id,client_id,service_type_id,name,purchased_minutes,changed_by,updated_at) VALUES(?,?,?,?,?,?,?)').run(id,'11111111-1111-4111-8111-111111111111','00000000-0000-4000-8000-000000000001','Legacy SPack5',300,'test','2026-01-01');
+ assert.match(await (await f.request(path)).text(),/Correct missing purchase \/ expiry dates/);
+ const values={id,version:'1',purchased_on:'2024-02-29',expires_on:'',reason:'Original receipt verified'},send=v=>f.request(path+'?action=correct_dates',new URLSearchParams(v).toString());
+ assert.equal((await send({...values,reason:''})).status,400);
+ assert.equal((await send({...values,purchased_on:'2024-02-30'})).status,400);
+ assert.equal((await send({...values,expires_on:'2024-01-01'})).status,400);
+ assert.equal((await send({...values,version:'2'})).status,409);
+ f.db.exec("CREATE TRIGGER fail_date_audit BEFORE INSERT ON pack_date_history BEGIN SELECT RAISE(ABORT,'audit failed'); END;");
+ assert.equal((await send(values)).status,503);assert.equal(f.db.prepare('SELECT purchased_on FROM service_packs WHERE id=?').get(id).purchased_on,null);
+ f.db.exec('DROP TRIGGER fail_date_audit');
+ assert.equal((await send(values)).status,303);
+ const row=f.db.prepare('SELECT * FROM service_packs WHERE id=?').get(id);assert.equal(row.expires_on,'2025-02-28');assert.equal(row.purchased_minutes,300);
+ const audit=f.db.prepare('SELECT * FROM pack_date_history WHERE pack_id=?').get(id);assert.equal(audit.old_expiry,null);assert.equal(audit.new_purchase,'2024-02-29');assert.equal(audit.reason,values.reason);assert.ok(audit.actor.includes('staff-1'));
+ assert.equal((await send(values)).status,409);
+ const html=await (await f.request(path)).text();assert.match(html,/Extend expiry by agreement/);assert.match(html,/Original receipt verified/);
+ }finally{f.db.close()}
+});

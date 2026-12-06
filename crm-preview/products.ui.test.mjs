@@ -29,6 +29,15 @@ test('desktop/mobile products, SPack classification, discounts and removal',asyn
  assert.match(await page.locator('main').innerText(),/Saved line amounts: \$900\.00 AUD/);
  await page.goto(origin+'/sandbox/packs');await page.getByRole('heading',{name:'Service packs',exact:true}).waitFor();
  assert.equal(await page.getByRole('link',{name:'Create service pack',exact:true}).count(),0);
+ await page.getByRole('link',{name:/Fictional one hour/}).click();
+ await page.getByLabel('Purchase date',{exact:true}).fill('2026-01-15');
+ await page.getByLabel('Correction reason',{exact:true}).fill('Verified original purchase receipt');
+ await page.getByRole('button',{name:'Save date correction',exact:true}).click();
+ await page.getByRole('heading',{name:'Extend expiry by agreement',exact:true}).waitFor();
+ assert.match(await page.locator('main').innerText(),/2027-01-15/);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.getByRole('link',{name:'Service packs',exact:true}).click();
+
  await page.getByRole('link',{name:'Usage reports',exact:true}).click();await page.getByRole('heading',{name:'Service-pack usage report',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.equal(await page.getByRole('link',{name:'Download report',exact:true}).count(),1);

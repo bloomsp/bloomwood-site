@@ -120,3 +120,7 @@ Product charges now add to uncovered hourly service charges on the same task. Jo
 - Service Packs lists client, purchased/used/unused/reserved hours and expiry, with 30-day warnings. Detail shows purchase invoice, usage and expiry extension. Reports support last seven days, month-to-date and custom dates. Completed tasks only count as usage; open tasks reserve capacity.
 - Reports compare normal hourly-rate value with proportional purchase cost for usage, and separately show normal value to date against the full pack purchase cost. Tax-inclusive Xero product costs are converted using returned line tax; unknown cost suppresses comparisons. No savings are claimed for unused hours.
 - Reports are staff-reviewed plain text with download and mailto draft actions. The user's email application performs sending; no mail is sent by the Worker and no client login or scheduled delivery is enabled.
+
+### Missing pack date corrections
+
+Packs missing either purchase or expiry now show a correction form on their detail page. Purchase date and reason are required; blank expiry calculates the calendar anniversary. Explicit expiry must not precede purchase. Version checks prevent stale updates. A database trigger records old/new dates, actor, reason and timestamp atomically, including previously null dates. Details show the date history. Once expiry is set, the extension form appears. Purchased hours and Xero records are unchanged; date-aware coverage and reports use the corrected validity window.

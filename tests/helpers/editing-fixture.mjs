@@ -20,6 +20,7 @@ export async function editingFixture() {
  db.exec(readFileSync(new URL('../../crm-preview/editing-migrations/0011_additive_task_billing.sql',import.meta.url),'utf8'));
  db.exec(readFileSync(new URL('../../crm-preview/editing-migrations/0012_pack_lifecycle.sql',import.meta.url),'utf8'));
  db.exec("DELETE FROM work_audit WHERE actor='migration'");
+ db.exec(readFileSync(new URL('../../crm-preview/editing-migrations/0013_pack_date_corrections.sql',import.meta.url),'utf8'));
  const objects=new Map();
  const key=await generateKeyPair('RS256'),issuer='https://test.cloudflareaccess.com';
  const token=await new SignJWT({email:'staff@example.test'}).setProtectedHeader({alg:'RS256'}).setSubject('staff-1').setIssuer(issuer).setAudience('test').setExpirationTime('5m').sign(key.privateKey);
