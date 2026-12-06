@@ -128,3 +128,6 @@ Packs missing either purchase or expiry now show a correction form on their deta
 ### Legacy shared-pack reconciliation
 
 Migration 0014 applies the shared Remote/Onsite rule to existing preview packs as well as new Xero packs, preserving hours and dates and recording the change in the work audit. The reported Fictional remote file check job 1 task had no assigned pack because its available legacy packs were tied to other service types. Its allocation was corrected to the earliest-expiring available 30-minute client pack, with an audited conditional update. Remote verification showed 30 eligible minutes, 30 covered and zero uncovered.
+
+### Client overview
+Client names open `/sandbox/clients/:id/view`, with Jobs and Service packs sections and a Client details link. Jobs separate open/closed work, issued/paid hourly time and task-line invoice value, draft reservations, and uninvoiced totals. Expand a job for task time, pack portions and invoice links. Standalone sales are not attributed to jobs. The pack section traces every allocation to its job and task and separates completed usage from open-task reservations. All data comes from the existing billing and pack allocation views; no data migration is needed.

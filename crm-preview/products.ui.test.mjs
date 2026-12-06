@@ -61,3 +61,29 @@ test('automatic pack selector persists and shows a split on mobile',async()=>{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  }finally{await browser.close();await new Promise(r=>server.close(r));db.close()}
 });
+test('client overview connects jobs, invoice totals and pack task usage on desktop and mobile',async()=>{
+ const {f,task,j}=await productScenario(),db=f.db,browser=await chromium.launch();
+ const service=crypto.randomUUID(),pack=crypto.randomUUID(),invoice=crypto.randomUUID();
+ db.prepare('INSERT INTO service_types(id,name,hourly_rate_cents,changed_by,updated_at) VALUES(?,?,?,?,?)').run(service,'Overview rate',12000,'test','2026-01-01');
+ db.prepare('INSERT INTO service_packs(id,client_id,service_type_id,name,purchased_minutes,changed_by,updated_at) VALUES(?,?,?,?,?,?,?)').run(pack,j.client_id,service,'Overview pack',30,'test','2026-01-01');
+ db.prepare('UPDATE tasks SET service_type_id=?,service_pack_id=? WHERE id=?').run(service,pack,task.id);
+ db.prepare('INSERT INTO invoices(id,client_id,client_name,selection,created_at,updated_at,changed_by) VALUES(?,?,?,?,?,?,?)').run(invoice,j.client_id,'Fern',JSON.stringify([task.id]),'2026-12-06','2026-12-06','test');
+ const server=createServer(async(req,res)=>{const r=await f.request(req.url);res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text())});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ try{for(const width of [1440,390]){
+ const page=await browser.newPage({viewport:{width,height:1000}});
+ await page.goto(origin+'/sandbox/clients');await page.locator(`a[href="/sandbox/clients/${j.client_id}/view"]`).click();
+ assert.match(await page.locator('main').innerText(),/Draft invoice value: \$60.00 · draft hourly time: 0.50 h/);
+ assert.match(await page.locator('main').innerText(),/Billed hourly time: 0.00 h · invoice value: \$0.00/);
+ await page.getByText('Tasks, time and invoices (1)',{exact:true}).click();assert.match(await page.locator('main').innerText(),/pack-covered 0.50 h · uncovered 0.50 h/);
+ await page.getByRole('navigation',{name:'Client sections'}).getByRole('link',{name:'Service packs',exact:true}).click();
+ assert.match(await page.locator('main').innerText(),/Purchased 0.50 h · used 0.50 h · reserved by open tasks 0.00 h/);
+ assert.equal(await page.locator(`a[href="/sandbox/jobs/${j.id}/edit"]`).count(),1);assert.equal(await page.locator(`a[href="/sandbox/tasks/${task.id}/edit"]`).count(),1);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.close();
+ }
+ db.prepare("UPDATE invoices SET status='issued',version=version+1 WHERE id=?").run(invoice);
+ const html=await (await f.request('/sandbox/clients/'+j.client_id+'/view')).text();assert.match(html,/Billed hourly time: 0.50 h · invoice value: \$60.00/);assert.match(html,/Draft invoice value: \$0.00/);
+ assert.equal((await f.request('/sandbox/clients/'+crypto.randomUUID()+'/view')).status,404);
+ }finally{await browser.close();await new Promise(r=>server.close(r));db.close()}
+});

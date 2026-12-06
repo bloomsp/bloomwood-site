@@ -6,7 +6,8 @@ import {reportSummary} from './pack-reports.mjs';
 test('pack hours derive from Xero code and expiry handles leap years',()=>{
  assert.equal(packMinutes('SPack5'),300);assert.equal(packMinutes('SPack10',20000),1200);assert.equal(packMinutes('SPack-5'),300);assert.equal(packMinutes('SPack'),null);assert.equal(packMinutes('Other5'),null);assert.equal(expiryAfterYear('2024-02-29'),'2025-02-28');
 });
-test('shared pack supports Remote/Onsite rounded tasks, expiry, extensions and value reports',async()=>{
+test('shared pack supports Remote/Onsite rounded tasks, expiry, extensions and value reports',async(t)=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-06T00:00:00Z')});
  const f=await editingFixture(),db=f.db,send=(p,v)=>f.request(p,new URLSearchParams(v).toString());try{
  db.prepare("UPDATE clients SET email='client@example.test'").run();
  const client='11111111-1111-4111-8111-111111111111',pack=crypto.randomUUID(),job=crypto.randomUUID();
