@@ -19,7 +19,7 @@ export async function packReports(request,env,actor,respond){
  const db=env.EDITING_DB,now=today();
  try{
  const packs=(await db.prepare('SELECT p.*,c.display_name,c.email FROM service_packs p JOIN clients c ON c.id=p.client_id ORDER BY c.display_name,p.name').all()).results;
- const rows=(await db.prepare('SELECT * FROM task_billing WHERE service_pack_id IS NOT NULL ORDER BY coalesce(performed_on,substr(created_at,1,10)),created_at,id').all()).results;
+ const rows=(await db.prepare('SELECT t.*,u.pack_id usage_pack_id,u.covered_minutes pack_covered_minutes FROM pack_usage u JOIN task_billing t ON t.id=u.task_id ORDER BY coalesce(t.performed_on,substr(t.created_at,1,10)),t.created_at,t.id').all()).results.map(t=>({...t,service_pack_id:t.usage_pack_id,covered_minutes:t.pack_covered_minutes}));
  if(id){
  if(!uuid.test(id))return respond('Not found',404);const pack=packs.find(p=>p.id===id);if(!pack)return respond('Not found',404);
  if(request.method==='POST'){

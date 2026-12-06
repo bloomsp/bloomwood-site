@@ -46,3 +46,18 @@ test('desktop/mobile products, SPack classification, discounts and removal',asyn
  }finally{await page.close();await new Promise(r=>server.close(r));f.db.close()}
  }}finally{await browser.close()}
 });
+test('automatic pack selector persists and shows a split on mobile',async()=>{
+ const {f,task,j}=await productScenario(),db=f.db,browser=await chromium.launch();
+ const service=crypto.randomUUID();db.prepare('INSERT INTO service_types(id,name,hourly_rate_cents,changed_by,updated_at) VALUES(?,?,?,?,?)').run(service,'Split rate',12000,'test','2026-01-01');
+ for(const expiry of ['2027-01-01','2027-02-01'])db.prepare('INSERT INTO service_packs(id,client_id,service_type_id,name,purchased_minutes,changed_by,updated_at,universal,purchased_on,expires_on) VALUES(?,?,?,?,?,?,?,?,?,?)').run(crypto.randomUUID(),j.client_id,service,'Split '+expiry,15,'test','2026-01-01',1,'2026-01-01',expiry);
+ await f.request('/sandbox/tasks/'+task.id+'/support',new URLSearchParams({id:task.id,version:'1',support_mode:'remote',performed_on:'2026-12-06',session_ref:''}).toString());
+ const server=createServer(async(req,res)=>{const parts=[];for await(const part of req)parts.push(part);const headers=new Headers(req.headers);headers.set('Cf-Access-Jwt-Assertion',f.token);if(headers.get('origin')===origin)headers.set('origin',f.url);const r=await f.handle(new Request(f.url+req.url,{method:req.method,headers,body:parts.length?Buffer.concat(parts):undefined}),f.env);res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text())});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:1000}}),path='/sandbox/allocations/'+task.id;
+ await page.goto(origin+path);await page.getByLabel('Service type',{exact:true}).selectOption(service);await page.getByLabel('Service pack',{exact:true}).selectOption('auto');await page.getByRole('button',{name:'Save allocation',exact:true}).click();
+ await page.goto(origin+path);assert.equal(await page.getByLabel('Service pack',{exact:true}).inputValue(),'auto');
+ const text=await page.locator('main').innerText();assert.match(text,/30 covered minutes · 30 uncovered minutes/);assert.match(text,/Split 2027-01-01 · 15 minutes/);assert.match(text,/Split 2027-02-01 · 15 minutes/);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ }finally{await browser.close();await new Promise(r=>server.close(r));db.close()}
+});
