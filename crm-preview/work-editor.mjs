@@ -1,3 +1,4 @@
+import {sessionLabel} from './task-labels.mjs';
 import {taskInvoiceLinks} from './invoice-links.mjs';
 import {allocation} from './service-editor.mjs';
 import {esc,uuid,page,readForm} from './client-editor.mjs';
@@ -38,18 +39,18 @@ export async function workEditor(request,env,actor,respond){
  const parent=task?await db.prepare('SELECT * FROM jobs WHERE id=?').bind(newTaskMatch?id:existing.job_id).first():null;
  if(task&&!parent)return respond('Job not found',404);
  let extra='';
- if(task)extra=`${existing?`<p><a href="/sandbox/tasks/${existing.id}/support">Support session and billing increments</a></p><p><a href="/sandbox/tasks/${existing.id}/items">Products and discounts</a></p><p><a href="/sandbox/allocations/${existing.id}">Service and pack allocation</a></p>`:''}<p><a href="/sandbox/jobs/${esc(parent.id)}/edit">Back to ${esc(parent.title)}</a></p>`;
+ if(task)extra=`<p>Session type: ${sessionLabel(existing)}</p>${existing?`<p><a href="/sandbox/tasks/${existing.id}/support">Support session and billing increments</a></p><p><a href="/sandbox/tasks/${existing.id}/items">Products and discounts</a></p><p><a href="/sandbox/allocations/${existing.id}">Service and pack allocation</a></p>`:''}<p><a href="/sandbox/jobs/${esc(parent.id)}/edit">Back to ${esc(parent.title)}</a></p>`;
  if(!task&&existing){const rows=(await db.prepare('SELECT * FROM tasks WHERE job_id=? ORDER BY created_at,id').bind(id).all()).results;
  const allTasks=(await db.prepare('SELECT t.*,(SELECT sum(amount_cents) FROM task_items WHERE task_id=t.id) product_cents,EXISTS(SELECT 1 FROM invoice_lines l WHERE l.task_id=t.id AND l.active=1) invoice_reserved FROM task_billing t WHERE t.client_id=? ORDER BY t.created_at,t.id').bind(existing.client_id).all()).results;
  const packs=(await db.prepare('SELECT id,purchased_minutes FROM service_packs WHERE client_id=?').bind(existing.client_id).all()).results;
  const billing=jobBilling(id,allTasks,packs);
  const billingHtml=`<h3>To be billed outside service packs</h3><p><strong>${billing.unpriced?'Priced subtotal':'Total to be billed'}: $${(billing.cents/100).toFixed(2)} AUD</strong></p><p>${billing.covered} pack-covered minutes · ${billing.uncovered} uncovered billable minutes.</p>${billing.unpriced?`<p role="status">${billing.unpriced} uncovered minutes need a service rate before the total is complete. Open each task’s Service and pack allocation to choose a service.</p>`:''}<p>Includes discounted product charges plus uncovered hourly work. Includes open and done tasks; cancelled and non-billable time are excluded. Shared packs account for tasks in other jobs. Work already reserved by draft, issued or paid invoices is excluded.</p>`;
  const active=rows.filter(t=>t.status!=='cancelled'),bill=active.reduce((a,t)=>a+t.billable_minutes,0),non=active.reduce((a,t)=>a+t.non_billable_minutes,0);
- extra=`<h2>Tasks and time</h2><p>Recorded time (open and done tasks; cancelled tasks excluded): <strong>${bill} billable minutes</strong>, ${non} non-billable minutes; ${bill+non} total minutes.</p>${billingHtml}${closed(existing.status)?'<p>Reopen this job to add or edit tasks.</p>':`<a href="/sandbox/jobs/${id}/tasks/new">Add test task</a>`}<ul>${rows.map(t=>`<li><a href="/sandbox/tasks/${esc(t.id)}/edit">${esc(t.title)}</a><span>${esc(t.status)} · ${t.time_taken_minutes} minutes</span></li>`).join('')}</ul>`;
+ extra=`<h2>Tasks and time</h2><p>Recorded time (open and done tasks; cancelled tasks excluded): <strong>${bill} billable minutes</strong>, ${non} non-billable minutes; ${bill+non} total minutes.</p>${billingHtml}${closed(existing.status)?'<p>Reopen this job to add or edit tasks.</p>':`<a href="/sandbox/jobs/${id}/tasks/new">Add test task</a>`}<ul>${rows.map(t=>`<li><a href="/sandbox/tasks/${esc(t.id)}/edit">${esc(t.title)}</a> · ${sessionLabel(t)}<span>${esc(t.status)} · ${t.time_taken_minutes} minutes</span></li>`).join('')}</ul>`;
  }
  if(task&&existing){const links=await taskInvoiceLinks(db,existing);if(links)return respond(page('Task reserved by an invoice',`<p>This task or its shared pack is reserved by an active invoice. Cancel the draft or issued invoice before editing. Paid invoices are final in this sandbox.</p>${links}${extra}`),409,'text/html')}
  if(task&&closed(parent.status))return respond(page('Job is closed',`<p>Reopen the job before adding or editing tasks.</p>${extra}`),409,'text/html');
- if(request.method==='GET')return respond(form(existing||{id:crypto.randomUUID(),status:'open'},path,task,clients,'',extra),200,'text/html');
+ if(request.method==='GET')return respond(form(existing||{id:crypto.randomUUID(),status:'open',client_id:clients.find(c=>c.id===new URL(request.url).searchParams.get('client_id'))?.id},path,task,clients,'',extra),200,'text/html');
  let v;try{v=await readForm(request,task?taskFields:jobFields)}catch(e){return respond(e.message,400)}
  if(!uuid.test(v.id)||(!isNew&&v.id!==id)||(isNew?v.version!=='':!/^[1-9]\d{0,8}$/.test(v.version)))return respond('Invalid form. Reload this record.',400);
  let error=!v.title||v.title.length>200?'Enter a title of up to 200 characters.':v.details.length>4000?'Details are too long.':!(task?['open','done','cancelled']:['open','in_progress','completed','cancelled']).includes(v.status)?'Choose a valid status.':'';

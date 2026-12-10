@@ -1,3 +1,4 @@
+import {sessionLabel} from './task-labels.mjs';
 import {page,esc,uuid,readForm} from './client-editor.mjs';
 import {today} from './pack-reports.mjs';
 export async function supportSession(request,env,actor,respond){
@@ -15,6 +16,6 @@ export async function supportSession(request,env,actor,respond){
  if(!r.results.length)return respond('Task changed. Reload before saving.',409);
  return respond('',303,'text/plain',{Location:url.pathname});
  }
- return respond(page('Support session',`<p>${esc(t.title)}</p><p>Pack time rounds up to 15 minutes for Remote support or 30 minutes for Onsite support. Each task can use a different support type within the same job.</p><form method="post"><input type="hidden" name="id" value="${id}"><input type="hidden" name="version" value="${t.version}"><label>Support type<select name="support_mode"><option value="remote" ${t.support_mode==='remote'?'selected':''}>Remote</option><option value="onsite" ${t.support_mode==='onsite'?'selected':''}>Onsite</option></select></label><label>Support date<input name="performed_on" type="date" value="${esc(t.performed_on||today())}" required></label><input type="hidden" name="session_ref" value=""><button>Save support session</button></form><p><a href="/sandbox/allocations/${id}">Service and pack allocation</a> · <a href="/sandbox/tasks/${id}/edit">Back to task</a></p>`),200,'text/html');
+ return respond(page('Support session',`<p>${esc(t.title)} · ${sessionLabel(t)}</p><p>Pack time rounds up to 15 minutes for Remote support or 30 minutes for Onsite support. Each task can use a different support type within the same job.</p><form method="post"><input type="hidden" name="id" value="${id}"><input type="hidden" name="version" value="${t.version}"><label>Support type<select name="support_mode"><option value="remote" ${t.support_mode==='remote'?'selected':''}>Remote</option><option value="onsite" ${t.support_mode==='onsite'?'selected':''}>Onsite</option></select></label><label>Support date<input name="performed_on" type="date" value="${esc(t.performed_on||today())}" required></label><input type="hidden" name="session_ref" value=""><button>Save support session</button></form><p><a href="/sandbox/allocations/${id}">Service and pack allocation</a> · <a href="/sandbox/tasks/${id}/edit">Back to task</a></p>`),200,'text/html');
  }catch{return respond('This task or pack is reserved by an invoice, the job is closed, or the session could not be saved.',409)}
 }

@@ -73,9 +73,12 @@ test('client overview connects jobs, invoice totals and pack task usage on deskt
  try{for(const width of [1440,390]){
  const page=await browser.newPage({viewport:{width,height:1000}});
  await page.goto(origin+'/sandbox/clients');await page.locator(`a[href="/sandbox/clients/${j.client_id}/view"]`).click();
+ await page.getByRole('link',{name:'New job',exact:true}).click();
+ assert.equal(await page.getByLabel('Client',{exact:true}).inputValue(),j.client_id);
+ await page.goto(origin+'/sandbox/clients/'+j.client_id+'/view');
  assert.match(await page.locator('main').innerText(),/Draft invoice value: \$60.00 · draft hourly time: 0.50 h/);
  assert.match(await page.locator('main').innerText(),/Billed hourly time: 0.00 h · invoice value: \$0.00/);
- await page.getByText('Tasks, time and invoices (1)',{exact:true}).click();assert.match(await page.locator('main').innerText(),/pack-covered 0.50 h · uncovered 0.50 h/);
+ await page.getByText('Tasks, time and invoices (1)',{exact:true}).click();assert.match(await page.locator('main').innerText(),/Session type not set/);assert.match(await page.locator('main').innerText(),/pack-covered 0.50 h · uncovered 0.50 h/);
  await page.getByRole('navigation',{name:'Client sections'}).getByRole('link',{name:'Service packs',exact:true}).click();
  assert.match(await page.locator('main').innerText(),/Purchased 0.50 h · used 0.50 h · reserved by open tasks 0.00 h/);
  assert.equal(await page.locator(`a[href="/sandbox/jobs/${j.id}/edit"]`).count(),1);assert.equal(await page.locator(`a[href="/sandbox/tasks/${task.id}/edit"]`).count(),1);
