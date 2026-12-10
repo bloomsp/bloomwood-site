@@ -73,7 +73,7 @@ test('standalone Xero pack sale activates saved allowance once, only after match
  assert.equal(f.db.prepare('SELECT count(*) n FROM service_packs WHERE invoice_source IS NOT NULL').get().n,0);
  remote.LineItems[0].Quantity=2;
  assert.equal((await refresh()).status,303);assert.equal((await refresh()).status,303);
- const packs=f.db.prepare('SELECT * FROM service_packs WHERE invoice_source IS NOT NULL').all();assert.equal(packs.length,1);assert.equal(packs[0].purchased_minutes,600);assert.equal(packs[0].client_id,j.client_id);assert.equal(packs[0].universal,1);assert.equal(packs[0].purchase_cents,90000);assert.equal(packs[0].purchased_on,'2026-11-19');assert.equal(packs[0].expires_on,'2027-11-19');assert.equal(putCount,1);
+ const packs=f.db.prepare('SELECT * FROM service_packs WHERE invoice_source IS NOT NULL').all();assert.equal(packs.length,1);assert.equal(packs[0].purchased_minutes,600);assert.equal(packs[0].client_id,j.client_id);assert.equal(packs[0].universal,1);assert.equal(packs[0].purchase_cents,90000);assert.equal(packs[0].price_basis,'Inclusive');assert.equal(packs[0].purchased_on,'2026-11-19');assert.equal(packs[0].expires_on,'2027-11-19');assert.equal(putCount,1);
  assert.match(await (await f.request(path)).text(),/10 hours activated/);
  remote.Status='AUTHORISED';remote.AmountDue=990;await refresh();assert.match(f.db.prepare('SELECT pack_review FROM xero_exports WHERE invoice_id=?').get(id).pack_review,/Payment status changed/);
  assert.equal(f.db.prepare('SELECT purchased_minutes FROM service_packs WHERE invoice_source IS NOT NULL').get().purchased_minutes,600);

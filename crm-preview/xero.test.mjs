@@ -8,7 +8,9 @@ import {seal,callback} from './xero-connection.mjs';
 import {tokenHash} from './public-download.mjs';
 test('Xero draft saves invoice ID/number, freezes export and reconciles without duplicate creation',async()=>{
  const t=await xeroFixture();try{
+ assert.equal((await t.send(t.path,{...t.values,amount_type:'Exclusive'})).status,400);assert.equal(t.writes(),0);
  assert.equal((await t.send(t.path,t.values)).status,303);assert.equal(t.writes(),1);
+ assert.equal(t.body().Invoices[0].LineAmountTypes,'Inclusive');
  assert.equal(t.body().Invoices[0].Status,'DRAFT');assert.equal(t.body().Invoices[0].LineItems[0].UnitAmount,94.13);
  const saved=t.f.db.prepare('SELECT * FROM xero_exports').get();assert.equal(saved.xero_invoice_number,'INV-123');assert.equal(saved.xero_invoice_id,remoteId);
  assert.equal((await t.send(t.path,t.values)).status,400);assert.equal(t.writes(),1);

@@ -24,7 +24,7 @@ test('desktop and mobile Xero draft form and stored invoice number',async()=>{
  await page.getByLabel('Xero contact',{exact:true}).selectOption({label:'Demo customer'});
  await page.getByLabel('Sales account',{exact:true}).selectOption('200');
  await page.getByLabel('Tax treatment',{exact:true}).selectOption('OUTPUT');
- await page.getByLabel('Line amounts',{exact:true}).selectOption('Exclusive');
+ await page.getByLabel('Line amounts',{exact:true}).selectOption('Inclusive');
  await page.getByLabel('Invoice date',{exact:true}).fill('2026-11-19');await page.getByLabel('Due date',{exact:true}).fill('2026-12-03');
  await page.getByRole('button',{name:'Create draft in Xero Demo Company'}).click();
  await page.getByRole('heading',{name:'Xero invoice',exact:true}).waitFor();assert.match(await page.locator('main').innerText(),/INV-123/);

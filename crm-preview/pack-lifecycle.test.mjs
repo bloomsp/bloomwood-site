@@ -13,7 +13,7 @@ test('shared pack supports Remote/Onsite rounded tasks, expiry, extensions and v
  const client='11111111-1111-4111-8111-111111111111',pack=crypto.randomUUID(),job=crypto.randomUUID();
  const services=[crypto.randomUUID(),crypto.randomUUID()];
  for(let i=0;i<2;i++)db.prepare('INSERT INTO service_types(id,name,hourly_rate_cents,changed_by,updated_at) VALUES(?,?,?,?,?)').run(services[i],i?'Onsite':'Remote',i?18000:12000,'test','2026-01-01');
- db.prepare('INSERT INTO service_packs(id,client_id,service_type_id,name,purchased_minutes,changed_by,updated_at,universal,purchased_on,expires_on,purchase_cents,price_basis) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(pack,client,services[0],'SPack5',300,'test','2026-01-01',1,'2026-01-01','2027-01-01',50000,'Exclusive');
+ db.prepare('INSERT INTO service_packs(id,client_id,service_type_id,name,purchased_minutes,changed_by,updated_at,universal,purchased_on,expires_on,purchase_cents,price_basis) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(pack,client,services[0],'SPack5',300,'test','2026-01-01',1,'2026-01-01','2027-01-01',50000,'Inclusive');
  await send('/sandbox/jobs/new',{id:job,version:'',client_id:client,title:'Mixed support',details:'',status:'open'});
  const ids=[];
  for(let i=0;i<2;i++){

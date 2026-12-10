@@ -24,5 +24,5 @@ export async function xeroFixture(){
  if(url.includes('/Invoices'))return Response.json({Invoices:[{InvoiceID:remoteId,InvoiceNumber:'INV-123',Status:'DRAFT',Total:103.54,Type:'ACCREC',CurrencyCode:'AUD',Reference:'Bloomwood CRM '+id,Contact:{ContactID:contact}}]});
  throw Error('Unexpected request');
  };
- return {f,send,id,path:'/sandbox/invoices/'+id+'/xero',values:{id,version:'1',action:'create',contact_id:contact,account_code:'200',tax_type:'OUTPUT',amount_type:'Exclusive',date:'2026-11-19',due_date:'2026-12-03'},writes:()=>writes,body:()=>lastBody,setMode:v=>mode=v,setDemo:v=>demo=v};
+ return {f,send,id,path:'/sandbox/invoices/'+id+'/xero',values:{id,version:'1',action:'create',contact_id:contact,account_code:'200',tax_type:'OUTPUT',amount_type:'Inclusive',date:'2026-11-19',due_date:'2026-12-03'},writes:()=>writes,body:()=>lastBody,setMode:v=>mode=v,setDemo:v=>demo=v};
 }

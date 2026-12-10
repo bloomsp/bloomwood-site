@@ -131,3 +131,6 @@ Migration 0014 applies the shared Remote/Onsite rule to existing preview packs a
 
 ### Client overview
 Client names open `/sandbox/clients/:id/view`, with Jobs and Service packs sections and a Client details link. Jobs separate open/closed work, issued/paid hourly time and task-line invoice value, draft reservations, and uninvoiced totals. Expand a job for task time, pack portions and invoice links. Standalone sales are not attributed to jobs. The pack section traces every allocation to its job and task and separates completed usage from open-task reservations. All data comes from the existing billing and pack allocation views; no data migration is needed.
+
+### GST-inclusive pricing
+All current service rates and imported product prices are treated as GST-inclusive without changing their numeric values. New Xero exports require Inclusive line amounts. Existing exported invoices preserve their saved tax basis. New pack activations retain the gross paid purchase cost; historical Exclusive pack costs do not produce value comparisons until verified on an inclusive basis. No old invoices or pack costs are rewritten by this change.

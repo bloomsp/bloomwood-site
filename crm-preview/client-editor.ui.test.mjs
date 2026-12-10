@@ -57,7 +57,7 @@ test('desktop and mobile create and edit fictional clients through rendered form
  await page.getByRole('link',{name:'Services',exact:true}).click();
  await page.getByRole('link',{name:'Create service type'}).click();
  await page.getByLabel('Name',{exact:true}).fill('Fictional consulting');
- await page.getByLabel('Hourly rate (AUD, excluding GST)').fill('125.50');
+ await page.getByLabel('Hourly rate (AUD, including GST)').fill('125.50');
  await page.getByRole('button',{name:'Save service type'}).click();
  await page.waitForFunction(()=>document.querySelector('[name=version]')?.value==='1');
  await page.getByRole('link',{name:'Service packs',exact:true}).click();
