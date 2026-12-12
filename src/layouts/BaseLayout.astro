@@ -22,7 +22,6 @@ const canonical = canonicalUrl ?? new URL(Astro.url.pathname, Astro.site ?? Astr
 const pathname = Astro.url.pathname;
 const isMedia = pathname === '/media' || pathname === '/media/' || pathname.startsWith('/media/');
 const isSolutions = pathname === '/solutions' || pathname === '/solutions/' || pathname.startsWith('/solutions/');
-const disableTawkOnPage = pathname === '/solutions/bloomwood-solutions-contact-us/' || pathname === '/solutions/bloomwood-solutions-contact-us';
 
 const defaultOgImage = isMedia
   ? '/og/og-media.png'
@@ -36,17 +35,6 @@ const og = new URL(ogImage ?? defaultOgImage, Astro.site ?? Astro.url).toString(
 // On prerendered pages, request headers are unavailable, so preview detection must stay build-time safe.
 const isPreview = Astro.url.hostname.endsWith('pages.dev');
 
-/**
- * Tawk.to loading toggle
- * - Default: enabled in production, disabled in dev.
- * - Override with env var: TAWK_ENABLED=true|false
- * - Runtime override with URL param: ?tawk=1 (enable) / ?tawk=0 (disable)
- *   (we also persist it to localStorage).
- */
-const envTawk = import.meta.env.TAWK_ENABLED;
-const enableTawkByDefault = envTawk
-  ? envTawk === 'true'
-  : import.meta.env.PROD;
 ---
 <!doctype html>
 <html lang="en">
@@ -128,55 +116,5 @@ const enableTawkByDefault = envTawk
   <body class="min-h-dvh bg-background text-foreground">
     <slot />
 
-
-    <!--Start of Tawk.to Script (conditionally loaded)-->
-    {!privatePage && <script is:inline data-cfasync="false" define:vars={{ defaultEnabled: enableTawkByDefault, disableTawkOnPage }}>
-      (function () {
-        try {
-
-          // URL override: ?tawk=1 / ?tawk=0
-          var params = new URLSearchParams(window.location.search);
-          var qp = params.get('tawk');
-          if (qp === '1' || qp === '0') {
-            localStorage.setItem('tawk:enabled', qp);
-          }
-
-          var stored = localStorage.getItem('tawk:enabled');
-          var enabled = stored === null ? defaultEnabled : stored === '1';
-          if (disableTawkOnPage) return;
-          if (!enabled) return;
-
-          // Load Tawk
-          window.Tawk_API = window.Tawk_API || {};
-          window.Tawk_LoadStart = new Date();
-
-          // Some chat widgets try to update `document.title` (e.g. "1 new message").
-          // Preserve the page title for UX/SEO.
-          (function lockTitle() {
-            var original = document.title;
-            var titleEl = document.querySelector('title');
-            if (!titleEl) return;
-            try {
-              var obs = new MutationObserver(function () {
-                if (document.title !== original) document.title = original;
-              });
-              obs.observe(titleEl, { childList: true, subtree: true, characterData: true });
-            } catch (e) {
-              // ignore
-            }
-          })();
-
-          var s1 = document.createElement('script');
-          var s0 = document.getElementsByTagName('script')[0];
-          s1.async = true;
-          s1.src = 'https://embed.tawk.to/68a2f3cfd8c4f119281983d9/1j2u8gole';
-          s1.charset = 'UTF-8';
-          s0.parentNode.insertBefore(s1, s0);
-        } catch (e) {
-          // ignore
-        }
-      })();
-    </script>}
-    <!--End of Tawk.to Script-->
   </body>
 </html>
