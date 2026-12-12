@@ -26,7 +26,7 @@ test('HTML parsing cannot break out of callback JSON, including mixed-case closi
 test('all private layouts omit third-party loaders server-side', () => {
   const base = source('src/layouts/BaseLayout.astro');
   assert.match(base, /\{!privatePage && <script\s+id="cookieyes"/);
-  assert.match(base, /\{!privatePage && <script is:inline[^>]+define:vars/);
+  assert.doesNotMatch(base, /(?:tawk\.to|Tawk_API|Tawk_LoadStart)/i);
   assert.match(source('src/layouts/CrmLayout.astro'), /<BaseLayout[^>]+privatePage>/);
   assert.match(source('src/layouts/PageLayout.astro'), /privatePage=\{privatePage\}/);
   for (const path of ['src/pages/solutions/download-admin.astro', 'src/pages/solutions/download/[token].astro']) {
